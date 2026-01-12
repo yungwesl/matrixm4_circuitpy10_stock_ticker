@@ -27,13 +27,14 @@ WIFI_PASSWORD = getenv("CIRCUITPY_WIFI_PASSWORD")
 
 # Alpha Vantage API key (free from https://www.alphavantage.co/support/#api-key)
 API_KEY = getenv("APIKEY")
-STOCK_SYMBOL = "ALAB"
+STOCK_SYMBOL = getenv("TICKER")
 
 
 # Colors
-COLOR_GREEN = 0x00FF00
-COLOR_RED = 0xFF0000
-COLOR_WHITE = 0xFFFFFF
+COLOR_GREEN = 0x4EA72E
+COLOR_RED = 0xC00000
+COLOR_WHITE = 0x7F7F7F
+
 
 # Setup ESP32 WiFi
 esp32_cs = DigitalInOut(board.ESP_CS)
@@ -56,11 +57,28 @@ print(f"Connected! IP: {esp.pretty_ip(esp.ip_address)}")
 matrix = Matrix()
 font = terminalio.FONT
 display = matrix.display
-#text_area = label.Label(font, text=text)
-
-
-#display = board.DISPLAY
 group = displayio.Group()
+
+# Load ALAB logo bitmap (if it exists)
+try:
+    logo_bitmap = displayio.OnDiskBitmap("/alab_logo.bmp")
+    logo_sprite = displayio.TileGrid(logo_bitmap, pixel_shader=logo_bitmap.pixel_shader, x=44, y=1)
+    group.append(logo_sprite)
+    #text_y_offset = 20  # Offset text below logo
+except Exception as e:
+    print(f"Logo not found: {e}")
+    #text_y_offset = 5  # No logo, start text at top
+
+# Load arrow bitmaps (if they exist)
+try:
+    greenup_bitmap = displayio.OnDiskBitmap("/greenup.bmp")    
+except Exception as e:
+    print(f"Logo not found: {e}")
+    
+try:
+    reddown_bitmap = displayio.OnDiskBitmap("/reddown.bmp")    
+except Exception as e:
+    print(f"Logo not found: {e}")
 
 # Load font (use built-in font or load a custom one)
 #try:
@@ -69,9 +87,9 @@ group = displayio.Group()
 #    font = bitmap_font.load_font("/fonts/font5x8.bin")
 
 # Create text labels
-symbol_label = label.Label(font, text=STOCK_SYMBOL, color=COLOR_WHITE, x=2, y=5)
-price_label = label.Label(font, text="$0.00", color=COLOR_WHITE, x=2, y=18)
-change_label = label.Label(font, text="+0.00%", color=COLOR_GREEN, x=2, y=28)
+symbol_label = label.Label(font, text=STOCK_SYMBOL, color=COLOR_WHITE, x=1, y=5)
+price_label = label.Label(font, text="$0.00", color=COLOR_WHITE, x=1, y=18)
+change_label = label.Label(font, text="+0.00%", color=COLOR_GREEN, x=1, y=28)
 
 group.append(symbol_label)
 group.append(price_label)
@@ -121,10 +139,14 @@ while True:
             if change_percent >= 0:
                 change_label.text = f"+{change_percent:.2f}%"
                 change_label.color = COLOR_GREEN
+                arrow_sprite = displayio.TileGrid(greenup_bitmap, pixel_shader=greenup_bitmap.pixel_shader, x=45, y=22)
+
             else:
                 change_label.text = f"{change_percent:.2f}%"
                 change_label.color = COLOR_RED
+                arrow_sprite = displayio.TileGrid(reddown_bitmap, pixel_shader=reddown_bitmap.pixel_shader, x=45, y=20)
             
+            group.append(arrow_sprite)
             print(f"{STOCK_SYMBOL}: ${price:.2f} ({change_percent:+.2f}%)")
         
         last_update = current_time
